@@ -34,7 +34,7 @@ const runCheck =  async ()=>{
 
 const HealthCheck = async ()=>{
     await runCheck();
-    setInterval(async ()=>{await runCheck}, 10000);
+    setInterval(async ()=>{await runCheck()}, 10000);
 };
 
 
@@ -43,14 +43,14 @@ const getNextHealthyServer = async ()=>{
     const total = BACKENDS.length;
     
     for(let i = start; i<total; i++){
-        const idx = BACKENDS[(start+i)% total];
-         const port = BACKENDS[idx];
-         
-         if(StatusColl.get(port)){
-            current_Index = (idx+1) % total;
+        const port  = BACKENDS[(start+i)% total];
+        if (port === undefined) continue;
+
+        if(StatusColl.get(port)){
+            current_Index = (start+1) % total;
             return port;
-         }
-         
+        }
+
     }
 
     return null
@@ -59,15 +59,17 @@ const getNextHealthyServer = async ()=>{
 
 let current_Index = 0;
 
+HealthCheck();
+
 Bun.serve({
     port : BE_PORT,
     websocket: undefined,
-    fetch(req){
-        const backend = getNextHealthyServer();
+    async fetch(req){
+        const backend = await getNextHealthyServer();
 
         if (!backend) {
-      return new Response("No healthy backends available", { status: 502 });
-    }
+            return new Response("No healthy backends available", { status: 502 });
+        }
 
         const url = new URL(req.url);
 
