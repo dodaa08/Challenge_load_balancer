@@ -22,7 +22,7 @@ const runCheck =  async ()=>{
                 const interval = StatusColl.get(port) ? HEALTHY_EVERY : DEAD_SERVERS;
                 return now - (last_checked.get(port) ?? 0) >= interval;
             });
-            console.log("due:", due);
+            // console.log("due:", due);
             const promises = due.map(async (port : string)=>{
                 try{
                     last_checked.set(port, Date.now());
@@ -83,6 +83,9 @@ let current_Index = 0;
 
 HealthCheck();
 
+
+
+
 Bun.serve({
     port : BE_PORT,
     websocket: undefined,
@@ -96,6 +99,13 @@ Bun.serve({
             
             if (!backend) {
                 return new Response("No healthy backends available", { status: 502 });
+            }
+
+            if(url.pathname == "/status"){
+                return Response.json({
+                    healthy : BACKENDS.filter((p)=>StatusColl.get(p)),
+                    dead  : BACKENDS.filter((p)=>!StatusColl.get(p)),
+                })
             }
             
             

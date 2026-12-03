@@ -4,7 +4,9 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "dev": "bun --watch ./src/lb.ts"
+    "dev": "bun --watch ./src/lb.ts",
+    "servers": "bun --watch ./src/server.ts",
+    "loadtest": "bun ./src/loadtest.ts"
   },
   "devDependencies": {
     "@types/bun": "latest"
