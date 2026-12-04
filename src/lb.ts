@@ -83,16 +83,20 @@ let current_Index = 0;
 
 HealthCheck();
 
-
-
-
 Bun.serve({
     port : BE_PORT,
     websocket: undefined,
     async fetch(req){
         console.log("request ->", req.url);
-        const body  = req.body ? await req.arrayBuffer() : undefined;
         const url = new URL(req.url);
+        
+        if (url.pathname === "/__lb/status") {
+            return Response.json({
+            healthy: BACKENDS.filter((p) => StatusColl.get(p)),
+            dead: BACKENDS.filter((p) => !StatusColl.get(p)),
+        });
+    }
+    const body  = req.body ? await req.arrayBuffer() : undefined;
         for(let attempts = 0; attempts<BACKENDS.length; attempts++){
 
             const backend = await getNextHealthyServer();
@@ -100,14 +104,6 @@ Bun.serve({
             if (!backend) {
                 return new Response("No healthy backends available", { status: 502 });
             }
-
-            if(url.pathname == "/status"){
-                return Response.json({
-                    healthy : BACKENDS.filter((p)=>StatusColl.get(p)),
-                    dead  : BACKENDS.filter((p)=>!StatusColl.get(p)),
-                })
-            }
-            
             
             const target = `${prefix}${backend}${url.pathname}${url.search}`;
             
@@ -117,7 +113,7 @@ Bun.serve({
                     body,
                     method : req.method,
                     headers : req.headers,
-                    timeout : 2000
+                    signal: AbortSignal.timeout(2000)
                 }
                 
             );
